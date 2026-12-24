@@ -15,12 +15,12 @@ const doc={getElementById:id=>els[id],createElement:()=>new Element(),querySelec
 const sandbox={Nuclear:require('./model.js'),document:doc,URL:{createObjectURL:()=>'',revokeObjectURL:noop},Blob:class{},setTimeout:noop,performance:{now:()=>0},requestAnimationFrame:fn=>fn(3000),console};vm.createContext(sandbox);vm.runInContext(fs.readFileSync('app.js','utf8'),sandbox);
 for(const mode of ['gm','decay','stats','beta','distance']){
  els.modes.children.find(e=>e.dataset.mode===mode).click();
- els.background.click();assert.match(els.rowCount.textContent,/10 observations/);
- els.sweep.click();assert.notEqual(els.rowCount.textContent,'10 observations');
+ els.background.click();assert.equal(els.rowCount.textContent,(mode==='stats'?100:10)+' observations');
+ els.sweep.click();assert.notEqual(els.rowCount.textContent,(mode==='stats'?100:10)+' observations');
  els.fit.click();assert(!els.result.innerHTML.includes('Collect observations'));
  els.blind.checked=true;els.blind.onchange();assert(els.modelSettings.hidden);els.blind.checked=false;els.blind.onchange();
  els.run.click();assert.equal(els.runState.textContent,'Gate complete');
- els.csv.click();els.report.click();els.clear.click();assert.equal(els.rowCount.textContent,'0 observations');
+ els.csv.click();els.report.click();els.clear.click();assert.equal(els.rowCount.textContent,'0 observations');els.reset.click();assert.equal(els.runState.textContent,'Ready');
  console.log(mode,'runtime checks passed');
 }
 console.log('All five experiment controls pass DOM-stub checks.');
