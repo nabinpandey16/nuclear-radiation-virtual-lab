@@ -1,0 +1,9 @@
+const M=require('./model.js'),assert=require('node:assert/strict');
+let n=0;function near(a,b,t=1e-8){assert(Math.abs(a-b)<=t*Math.max(1,Math.abs(b)),a+' != '+b);n++}
+let p={...M.defaults.decay};near(M.signalRate('decay',p,p.half),p.rate/2);near(M.expected('decay',p,p.half)-p.bg*p.gate,(M.expected('decay',p,0)-p.bg*p.gate)/2);
+near(M.betaTransmission(0,4,.6),1);near(M.betaTransmission(.6,4,.6),0);near(M.betaTransmission(.348,4,.6),Math.exp(-4*.348));near(M.geometry(20),.25);near(M.efficiency(40),.95);assert(M.efficiency(20)<M.efficiency(40));
+const a=M.rng(123),b=M.rng(123);for(let i=0;i<100;i++)near(a(),b());let r=M.rng(7);p={...M.defaults.stats,rate:5,bg:0,gate:2,tau:0};let rows=Array.from({length:3000},()=>M.sample('stats',p,0,r));let s=M.moments(rows);near(s.mean,10,.035);near(s.variance,10,.08);assert(rows.every(x=>x.events.every((v,i)=>v>=0&&v<x.gate&&(i===0||v>=x.events[i-1]))));
+let dead={...p,rate:100,tau:2000,gate:10},dr=M.sample('stats',dead,0,r);assert(dr.events.every((v,i)=>i===0||v-dr.events[i-1]>=.002-1e-12));
+let bg={rate:.8,se:.02};for(const kind of ['decay','distance','beta']){let q=M.defaults[kind],xs=kind==='decay'?[0,60,120,180,240,300,400]:kind==='distance'?[10,12,15,20,25,30,40]:[0,.03,.06,.09,.12,.15,.18];const z=xs.map(x=>({x,gate:q.gate,count:M.expected(kind,q,x)}));let fit=M.fitOne(z,bg,kind);near(fit.q,kind==='decay'?q.half:kind==='distance'?2:q.mu,.0001);assert(fit.ci&&fit.ci[0]<fit.q&&fit.ci[1]>fit.q)}
+const q=M.defaults.beta,ra={x:.45,gate:100,count:(M.signalRate('beta',q,.45)+bg.rate)*100},rb={x:.55,gate:100,count:(M.signalRate('beta',q,.55)+bg.rate)*100};near(M.betaRange(ra,rb,bg).R,q.range);near(M.poissonP(0,0),1);near(M.poissonP(3,2),Math.exp(-2)*8/6);
+console.log(n+' numerical assertions passed, including deterministic RNG, rate/variance, exact interval decay, fit recovery, beta and dead time.');
